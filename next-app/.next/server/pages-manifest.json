@@ -1,0 +1,12 @@
+{
+  "/_app": "pages/_app.js",
+  "/_error": "pages/_error.js",
+  "/_document": "pages/_document.js",
+  "/": "pages/index.js",
+  "/collection": "pages/collection.js",
+  "/about": "pages/about.js",
+  "/contact": "pages/contact.js",
+  "/cart": "pages/cart.js",
+  "/login": "pages/login.js",
+  "/admin/dashboard": "pages/admin/dashboard.js"
+}
