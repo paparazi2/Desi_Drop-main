@@ -5,11 +5,14 @@ Pure black background, white text, no icons, no widgets, no badges, no wallpaper
 
 ## Features
 
-- **Text-only home screen** — your pinned apps as plain words
-- **Big, thin clock** with the date, nothing else competing for attention
-- **Alphabetical app list** — every app as a simple text row
-- **Instant search** to open any app by typing a few letters
-- **Pin / unpin** favourites with a long-press
+- **Text-only home screen** — clock, date and at most four pinned apps, nothing else
+- **Swipe sideways** for the full alphabetical app list with instant search
+- **Swipe down** for Still's own minimalist notification shade — plain-text
+  notifications with text toggles (Torch, Wi-Fi, Bluetooth, Do Not Disturb).
+  Android does not let a launcher replace the system shade, so swiping from
+  the very top edge still opens the system one; swipe down anywhere else on
+  the home screen for Still's shade. Grant notification access when asked.
+- **Pin / unpin** favourites with a long-press (maximum four on the home screen)
 - Works on any Android phone running **Android 8.0 (API 26) or newer**
 - Tiny APK, no permissions, no internet access, no tracking
 

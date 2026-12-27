@@ -15,11 +15,14 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -36,13 +39,17 @@ import java.util.Set;
 
 /**
  * Still — a distraction-free, text-only Android launcher.
- * Pure black background, no icons, no widgets, no badges.
- * Tap an app name to open it. Long-press to pin/unpin it as a favourite.
+ *
+ * Home screen: clock, date and at most four pinned apps. Nothing else.
+ * Swipe sideways for the full app list with search.
+ * Swipe down for Still's minimalist notification shade.
+ * Long-press an app name to pin/unpin it (maximum four).
  */
 public class MainActivity extends Activity {
 
     private static final String PREFS = "still";
     private static final String KEY_FAVOURITES = "favourites";
+    private static final int MAX_FAVOURITES = 4;
 
     private static class AppEntry {
         final String label;
@@ -62,13 +69,17 @@ public class MainActivity extends Activity {
 
     private final List<AppEntry> allApps = new ArrayList<>();
     private final List<AppEntry> visibleApps = new ArrayList<>();
-    private final Set<String> favourites = new HashSet<>();
+    private final List<String> favouriteOrder = new ArrayList<>();
 
     private TextView clockView;
     private TextView dateView;
     private LinearLayout favouritesBox;
+    private View homePage;
+    private View drawerPage;
+    private EditText search;
     private AppAdapter adapter;
     private SharedPreferences prefs;
+    private GestureDetector gestures;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable clockTick = new Runnable() {
@@ -83,22 +94,48 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        favourites.addAll(prefs.getStringSet(KEY_FAVOURITES, new HashSet<String>()));
+        favouriteOrder.addAll(prefs.getStringSet(KEY_FAVOURITES, new HashSet<String>()));
+
+        gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
+                if (e1 == null || e2 == null) return false;
+                float dx = e2.getX() - e1.getX();
+                float dy = e2.getY() - e1.getY();
+                if (Math.abs(dy) > Math.abs(dx) && dy > dp(70) && Math.abs(vy) > 350) {
+                    if (homePage.getVisibility() == View.VISIBLE) {
+                        startActivity(new Intent(MainActivity.this, ShadeActivity.class));
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                        return true;
+                    }
+                }
+                if (Math.abs(dx) > dp(70) && Math.abs(vx) > 350
+                        && Math.abs(dx) > Math.abs(dy)) {
+                    togglePage();
+                    return true;
+                }
+                return false;
+            }
+        });
 
         setContentView(buildLayout());
         loadApps();
-        if (favourites.isEmpty()) {
+        if (favouriteOrder.isEmpty()) {
             seedDefaultFavourites();
         }
+        trimFavourites();
         refresh("");
+        showHome();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        hideSystemBars();
         handler.post(clockTick);
         loadApps();
         refresh(currentQuery());
+        showHome();
     }
 
     @Override
@@ -108,48 +145,116 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        showHome();
+    }
+
+    @Override
     public void onBackPressed() {
-        // A launcher stays put. Back does nothing on the home screen.
+        if (drawerPage.getVisibility() == View.VISIBLE) {
+            showHome();
+        }
+        // On the home screen, back does nothing.
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        gestures.onTouchEvent(event);
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void hideSystemBars() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    private void showHome() {
+        homePage.setVisibility(View.VISIBLE);
+        drawerPage.setVisibility(View.GONE);
+        if (search != null) search.setText("");
+        renderFavourites();
+    }
+
+    private void showDrawer() {
+        homePage.setVisibility(View.GONE);
+        drawerPage.setVisibility(View.VISIBLE);
+    }
+
+    private void togglePage() {
+        if (homePage.getVisibility() == View.VISIBLE) {
+            showDrawer();
+        } else {
+            showHome();
+        }
     }
 
     private String currentQuery() {
-        EditText search = findViewById(1001);
         return search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.ROOT);
     }
 
     private View buildLayout() {
-        int pad = dp(28);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        root.setPadding(pad, dp(56), pad, dp(16));
+        homePage = buildHomePage();
+        drawerPage = buildDrawerPage();
+        root.addView(homePage);
+        root.addView(drawerPage);
+        return root;
+    }
+
+    private View buildHomePage() {
+        int pad = dp(32);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(pad, dp(72), pad, dp(24));
 
         clockView = new TextView(this);
         clockView.setTextColor(Color.WHITE);
-        clockView.setTextSize(56);
+        clockView.setTextSize(64);
         clockView.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
-        root.addView(clockView);
+        page.addView(clockView);
 
         dateView = new TextView(this);
         dateView.setTextColor(Color.rgb(150, 150, 150));
         dateView.setTextSize(15);
-        dateView.setPadding(0, 0, 0, dp(28));
-        root.addView(dateView);
+        dateView.setPadding(0, dp(2), 0, dp(44));
+        page.addView(dateView);
 
         favouritesBox = new LinearLayout(this);
         favouritesBox.setOrientation(LinearLayout.VERTICAL);
-        root.addView(favouritesBox);
+        page.addView(favouritesBox);
 
-        EditText search = new EditText(this);
-        search.setId(1001);
+        View spacer = new View(this);
+        page.addView(spacer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView hint = new TextView(this);
+        hint.setText("Swipe for apps  ·  swipe down for notifications");
+        hint.setTextColor(Color.rgb(90, 90, 90));
+        hint.setTextSize(13);
+        hint.setGravity(Gravity.CENTER);
+        page.addView(hint);
+
+        updateClock();
+        return page;
+    }
+
+    private View buildDrawerPage() {
+        int pad = dp(28);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(pad, dp(48), pad, dp(16));
+
+        search = new EditText(this);
         search.setHint("Search apps");
         search.setHintTextColor(Color.rgb(110, 110, 110));
         search.setTextColor(Color.WHITE);
-        search.setTextSize(16);
+        search.setTextSize(17);
         search.setBackgroundColor(Color.TRANSPARENT);
         search.setSingleLine(true);
-        search.setPadding(0, dp(18), 0, dp(10));
+        search.setPadding(0, dp(8), 0, dp(14));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
@@ -157,7 +262,7 @@ public class MainActivity extends Activity {
             }
             @Override public void afterTextChanged(Editable s) {}
         });
-        root.addView(search);
+        page.addView(search);
 
         ListView list = new ListView(this);
         list.setDivider(null);
@@ -170,7 +275,7 @@ public class MainActivity extends Activity {
             toggleFavourite(visibleApps.get(position));
             return true;
         });
-        root.addView(list, new LinearLayout.LayoutParams(
+        page.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView settings = new TextView(this);
@@ -181,16 +286,19 @@ public class MainActivity extends Activity {
         settings.setPadding(0, dp(10), 0, 0);
         settings.setOnClickListener(v ->
                 startActivity(new Intent(Settings.ACTION_SETTINGS)));
-        root.addView(settings);
+        page.addView(settings);
 
-        updateClock();
-        return root;
+        return page;
     }
 
     private void updateClock() {
         Date now = new Date();
-        clockView.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(now));
-        dateView.setText(new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now));
+        if (clockView != null) {
+            clockView.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(now));
+        }
+        if (dateView != null) {
+            dateView.setText(new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now));
+        }
     }
 
     private void loadApps() {
@@ -220,13 +328,20 @@ public class MainActivity extends Activity {
                 "com.whatsapp", "com.motorola.camera5", "com.android.camera2"
         };
         for (String pkg : preferred) {
+            if (favouriteOrder.size() >= MAX_FAVOURITES) break;
             for (AppEntry app : allApps) {
-                if (app.packageName.equals(pkg)) {
-                    favourites.add(app.key());
+                if (app.packageName.equals(pkg) && !favouriteOrder.contains(app.key())) {
+                    favouriteOrder.add(app.key());
                     break;
                 }
             }
-            if (favourites.size() >= 4) break;
+        }
+        saveFavourites();
+    }
+
+    private void trimFavourites() {
+        while (favouriteOrder.size() > MAX_FAVOURITES) {
+            favouriteOrder.remove(favouriteOrder.size() - 1);
         }
         saveFavourites();
     }
@@ -239,49 +354,58 @@ public class MainActivity extends Activity {
             }
         }
         if (adapter != null) adapter.notifyDataSetChanged();
-        renderFavourites(query.isEmpty());
+        renderFavourites();
     }
 
-    private void renderFavourites(boolean show) {
+    private void renderFavourites() {
+        if (favouritesBox == null) return;
         favouritesBox.removeAllViews();
-        if (!show) return;
-        for (AppEntry app : allApps) {
-            if (!favourites.contains(app.key())) continue;
+        int shown = 0;
+        for (String key : favouriteOrder) {
+            if (shown >= MAX_FAVOURITES) break;
+            AppEntry app = findApp(key);
+            if (app == null) continue;
             TextView item = new TextView(this);
             item.setText(app.label);
             item.setTextColor(Color.WHITE);
-            item.setTextSize(22);
+            item.setTextSize(24);
             item.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-            item.setPadding(0, dp(7), 0, dp(7));
+            item.setPadding(0, dp(10), 0, dp(10));
             item.setOnClickListener(v -> launch(app));
             item.setOnLongClickListener(v -> {
                 toggleFavourite(app);
                 return true;
             });
             favouritesBox.addView(item);
+            shown++;
         }
-        if (favouritesBox.getChildCount() > 0) {
-            View spacer = new View(this);
-            spacer.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(14)));
-            favouritesBox.addView(spacer);
+    }
+
+    private AppEntry findApp(String key) {
+        for (AppEntry app : allApps) {
+            if (app.key().equals(key)) return app;
         }
+        return null;
     }
 
     private void toggleFavourite(AppEntry app) {
-        if (favourites.contains(app.key())) {
-            favourites.remove(app.key());
+        if (favouriteOrder.contains(app.key())) {
+            favouriteOrder.remove(app.key());
             Toast.makeText(this, app.label + " unpinned", Toast.LENGTH_SHORT).show();
+        } else if (favouriteOrder.size() >= MAX_FAVOURITES) {
+            Toast.makeText(this, "Home screen holds 4 apps. Unpin one first.",
+                    Toast.LENGTH_SHORT).show();
+            return;
         } else {
-            favourites.add(app.key());
+            favouriteOrder.add(app.key());
             Toast.makeText(this, app.label + " pinned", Toast.LENGTH_SHORT).show();
         }
         saveFavourites();
-        refresh(currentQuery());
+        renderFavourites();
     }
 
     private void saveFavourites() {
-        prefs.edit().putStringSet(KEY_FAVOURITES, new HashSet<>(favourites)).apply();
+        prefs.edit().putStringSet(KEY_FAVOURITES, new HashSet<>(favouriteOrder)).apply();
     }
 
     private void launch(AppEntry app) {
@@ -312,7 +436,8 @@ public class MainActivity extends Activity {
             TextView row = convertView instanceof TextView
                     ? (TextView) convertView : new TextView(MainActivity.this);
             AppEntry app = visibleApps.get(position);
-            row.setText(app.label);
+            boolean pinned = favouriteOrder.contains(app.key());
+            row.setText(pinned ? app.label + "  ·" : app.label);
             row.setTextColor(Color.rgb(215, 215, 215));
             row.setTextSize(18);
             row.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
