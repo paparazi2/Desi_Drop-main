@@ -27,7 +27,14 @@ auxiliary-lens switching and portrait depth are the usual failure points.
 
 ## What this config changes
 
-**v3 (current): `Edge60Pro-MGC8.9-Aditya-v3.xml`** — v2 with Monet
+**v4 (current, tested on device): `Edge60Pro-MGC8.9-Aditya-v4-pixel5-experimental.xml`**
+— v3 with the device profile changed from Pixel 3 (`blueline`) to
+Pixel 5 (`redfin`) on all modules. Tested by Aditya on 2026-12-27: no crash,
+and in a side-by-side of the same scene the Pixel 5 profile retained visibly
+more fine detail (wood grain, wall texture) with a larger file size
+(596 KB vs 490 KB at the same resolution).
+
+**v3:** `Edge60Pro-MGC8.9-Aditya-v3.xml`** — v2 with Monet
 (`mn_enabled`) turned OFF. The crash log from the device showed
 `InflateException ... countdown_slider_layout: Resource ID ... is not valid`
 in `Resources.getColor` — the known BSG 8.9 Monet crash. Monet colours are
@@ -67,7 +74,7 @@ recorded: always start from a config exported on the target phone.
 ## Install
 
 1. Install **MGC_8.9.097_A11_V25_MGC.apk** (BSG GCam 8.9).
-2. Copy `Edge60Pro-MGC8.9-Aditya-v3.xml` to your phone's **Download** folder.
+2. Copy `Edge60Pro-MGC8.9-Aditya-v4-pixel5-experimental.xml` to your phone's **Download** folder.
 3. Open GCam, **double-tap the black area beside the shutter button**,
    choose the config file, and restart the app.
 4. If anything misbehaves: Settings → Apps → GCam → Clear data, then
