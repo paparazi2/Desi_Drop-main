@@ -27,7 +27,13 @@ auxiliary-lens switching and portrait depth are the usual failure points.
 
 ## What this config changes
 
-**v2 (current): `Edge60Pro-MGC8.9-Aditya-v2.xml`** — built on Aditya's own
+**v3 (current): `Edge60Pro-MGC8.9-Aditya-v3.xml`** — v2 with Monet
+(`mn_enabled`) turned OFF. The crash log from the device showed
+`InflateException ... countdown_slider_layout: Resource ID ... is not valid`
+in `Resources.getColor` — the known BSG 8.9 Monet crash. Monet colours are
+not usable on this build/phone combination.
+
+**v2: `Edge60Pro-MGC8.9-Aditya-v2.xml`** — built on Aditya's own
 working config exported from his Edge 60 Pro, with only safe additions
 (Sabre, portrait depth paths, Monet UI, 0.5x ultrawide ratio, astro,
 video stabilisation). No module remapping, no noise-model or AWB changes.
@@ -61,7 +67,7 @@ recorded: always start from a config exported on the target phone.
 ## Install
 
 1. Install **MGC_8.9.097_A11_V25_MGC.apk** (BSG GCam 8.9).
-2. Copy `Edge60Pro-MGC8.9-Aditya-v2.xml` to your phone's **Download** folder.
+2. Copy `Edge60Pro-MGC8.9-Aditya-v3.xml` to your phone's **Download** folder.
 3. Open GCam, **double-tap the black area beside the shutter button**,
    choose the config file, and restart the app.
 4. If anything misbehaves: Settings → Apps → GCam → Clear data, then
