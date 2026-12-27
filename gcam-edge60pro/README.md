@@ -27,8 +27,15 @@ auxiliary-lens switching and portrait depth are the usual failure points.
 
 ## What this config changes
 
-Base: the community Motorola Edge 40 (MediaTek) BSG 8.9 config by Tanmay,
-retuned for the Edge 60 Pro:
+**v2 (current): `Edge60Pro-MGC8.9-Aditya-v2.xml`** — built on Aditya's own
+working config exported from his Edge 60 Pro, with only safe additions
+(Sabre, portrait depth paths, Monet UI, 0.5x ultrawide ratio, astro,
+video stabilisation). No module remapping, no noise-model or AWB changes.
+
+**v1 crashed on the device** — it was based on a community Motorola Edge 40
+config, and module order differs on the Edge 60 Pro (e.g. back camera module
+3, not 0), so its per-module settings landed on the wrong lenses. Lesson
+recorded: always start from a config exported on the target phone.
 
 - **All lenses**: ultrawide zoom ratio corrected to **0.5x** (12 mm / 24 mm),
   physical RAW streams enabled so auxiliary lenses get real RAW data.
@@ -54,7 +61,7 @@ retuned for the Edge 60 Pro:
 ## Install
 
 1. Install **MGC_8.9.097_A11_V25_MGC.apk** (BSG GCam 8.9).
-2. Copy `Edge60Pro-MGC8.9-Aditya.xml` to your phone's **Download** folder.
+2. Copy `Edge60Pro-MGC8.9-Aditya-v2.xml` to your phone's **Download** folder.
 3. Open GCam, **double-tap the black area beside the shutter button**,
    choose the config file, and restart the app.
 4. If anything misbehaves: Settings → Apps → GCam → Clear data, then
