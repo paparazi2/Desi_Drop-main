@@ -27,7 +27,14 @@ auxiliary-lens switching and portrait depth are the usual failure points.
 
 ## What this config changes
 
-**v4 (current, tested on device): `Edge60Pro-MGC8.9-Aditya-v4-pixel5-experimental.xml`**
+**v5 (current, tested on device): `Edge60Pro-MGC8.9-Aditya-v5-pixel8pro-experimental.xml`**
+— Pixel 8 Pro (`husky`) device profile, all v3/v4 features included.
+Aditya tested Pixel 5 vs Pixel 7 vs Pixel 8 Pro profiles side by side on
+2026-12-27: no crash on any, and the Pixel 8 Pro profile gave the cleanest
+result — sharpest portrait detail and the least noise on text/objects.
+His Edge 60 Pro now presents to GCam as a Pixel 8 Pro.
+
+**v4 (tested on device): `Edge60Pro-MGC8.9-Aditya-v4-pixel5-experimental.xml`**
 — v3 with the device profile changed from Pixel 3 (`blueline`) to
 Pixel 5 (`redfin`) on all modules. Tested by Aditya on 2026-12-27: no crash,
 and in a side-by-side of the same scene the Pixel 5 profile retained visibly
@@ -74,7 +81,7 @@ recorded: always start from a config exported on the target phone.
 ## Install
 
 1. Install **MGC_8.9.097_A11_V25_MGC.apk** (BSG GCam 8.9).
-2. Copy `Edge60Pro-MGC8.9-Aditya-v4-pixel5-experimental.xml` to your phone's **Download** folder.
+2. Copy `Edge60Pro-MGC8.9-Aditya-v5-pixel8pro-experimental.xml` to your phone's **Download** folder.
 3. Open GCam, **double-tap the black area beside the shutter button**,
    choose the config file, and restart the app.
 4. If anything misbehaves: Settings → Apps → GCam → Clear data, then
